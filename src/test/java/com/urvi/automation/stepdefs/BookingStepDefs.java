@@ -16,6 +16,7 @@ public class BookingStepDefs {
 
     private Response response;
     private String authToken;
+    private int createdBookingId;
 
     @Given("the API is available")
     public void theApiIsAvailable() {
@@ -67,6 +68,9 @@ public class BookingStepDefs {
         );
 
         response = ApiClient.post("/booking", body);
+        if (response.getStatusCode() == 200) {
+            createdBookingId = response.jsonPath().getInt("bookingid");
+        }
     }
 
     @And("the response should contain a booking id")
@@ -76,16 +80,9 @@ public class BookingStepDefs {
         Assert.assertTrue("Booking ID is invalid", bookingId > 0);
     }
 
-    @And("a booking exists with id {int}")
-    public void aBookingExistsWithId(int id) {
-        Response checkResponse = ApiClient.get("/booking/" + id);
-        Assert.assertEquals("Booking does not exist", 200, checkResponse.getStatusCode());
-    }
-
-    @And("the response should contain firstname {string}")
-    public void theResponseShouldContainFirstname(String firstname) {
-        String actualFirstname = response.jsonPath().getString("firstname");
-        Assert.assertNotNull("Firstname is null", actualFirstname);
+    @And("I retrieve the created booking")
+    public void iRetrieveTheCreatedBooking() {
+        response = ApiClient.get("/booking/" + createdBookingId);
     }
 
     @And("I have a valid auth token")
@@ -102,8 +99,9 @@ public class BookingStepDefs {
         Assert.assertNotNull("Token is null", authToken);
     }
 
-    @When("I delete booking with id {int}")
-    public void iDeleteBookingWithId(int id) {
-        response = ApiClient.delete("/booking/" + id, authToken);
+    @Then("the token should not be empty")
+    public void theTokenShouldNotBeEmpty() {
+        Assert.assertNotNull("Token is null", authToken);
+        Assert.assertFalse("Token is empty", authToken.isEmpty());
     }
 }
